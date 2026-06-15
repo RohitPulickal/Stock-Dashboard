@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock Dashboard - Live Data</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      color: #1f2937;
+      padding: 1.5rem;
+      min-height: 100vh;
+    }
+    
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+    
+    .header {
+      background: white;
+      padding: 2rem;
+      border-radius: 12px;
+      margin-bottom: 2rem;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    }
+    
+    .header h1 {
+      font-size: 28px;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      color: #111827;
+    }
+    
+    .header-info {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+    
+    .header p {
+      color: #6b7280;
+      font-size: 14px;
+      margin: 0;
+    }
+    
+    .refresh-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #059669;
+    }
+    
+    .refresh-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #059669;
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+      background: white;
+      padding: 1rem;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+    
+    input, select {
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 14px;
+      background: white;
+      color: #1f2937;
+      font-family: inherit;
+    }
+    
+    input {
+      flex: 1;
+      min-width: 200px;
+    }
+    
+    input:focus, select:focus {
+      outline: none;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+    }
+    
+    .stocks-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 16px;
+    }
+    
+    .stock-card {
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      padding: 1.25rem;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+    
+    .stock-card:hover {
+      border-color: #3b82f6;
+      box-shadow: 0 8px 16px rgba(59, 130, 246, 0.15);
+      transform: translateY(-2px);
+    }
+    
+    .stock-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid #f3f4f6;
+      padding-bottom: 1rem;
+    }
+    
+    .stock-info h3 {
+      font-weight: 600;
+      font-size: 15px;
+      color: #111827;
+      margin: 0 0 4px;
+    }
+    
+    .stock-info p {
+      font-size: 12px;
+      color: #6b7280;
+      margin: 0;
+    }
+    
+    .stock-price-box h2 {
+      font-weight: 600;
+      font-size: 20px;
+      color: #111827;
+      margin: 0;
+    }
+    
+    .stock-change {
+      font-size: 12px;
+      margin-top: 4px;
+      font-weight: 500;
+    }
+    
+    .change-positive { color: #059669; }
+    .change-negative { color: #dc2626; }
+    
+    .fundamentals {
+      background: #f9fafb;
+      padding: 0.75rem;
+      border-radius: 6px;
+      margin-bottom: 1rem;
+    }
+    
+    .fundamentals-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      font-size: 12px;
+    }
+    
+    .fundamental-item {
+      display: flex;
+      flex-direction: column;
+    }
+    
+    .fundamental-label {
+      color: #6b7280;
+      margin-bottom: 2px;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    
+    .fundamental-value {
+      color: #111827;
+      font-weight: 600;
+    }
+    
+    .technicals {
+      margin-bottom: 1rem;
+    }
+    
+    .technicals-title {
+      font-size: 12px;
+      color: #6b7280;
+      margin: 0 0 8px;
+      font-weight: 500;
+    }
+    
+    .technicals-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-size: 11px;
+    }
+    
+    .technical-item {
+      display: flex;
+      justify-content: space-between;
+      background: #f9fafb;
+      padding: 6px 8px;
+      border-radius: 4px;
+    }
+    
+    .technical-label {
+      color: #6b7280;
+      font-weight: 500;
+    }
+    
+    .technical-value {
+      color: #111827;
+      font-weight: 600;
+    }
+    
+    .signal-box {
+      padding: 1rem;
+      border-radius: 6px;
+      text-align: center;
+      font-weight: 600;
+      border: 2px solid;
+    }
+    
+    .signal-type {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    
+    .signal-strength {
+      margin: 4px 0 0;
+      font-size: 11px;
+      opacity: 0.85;
+      font-weight: 500;
+    }
+    
+    .signal-buy { 
+      background: #d1fae5; 
+      color: #065f46;
+      border-color: #6ee7b7;
+    }
+    .signal-sell { 
+      background: #fee2e2; 
+      color: #7f1d1d;
+      border-color: #fca5a5;
+    }
+    .signal-hold { 
+      background: #fef3c7; 
+      color: #92400e;
+      border-color: #fcd34d;
+    }
+    
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 3rem 2rem;
+      color: #6b7280;
+      background: white;
+      border-radius: 8px;
+    }
+    
+    .loading {
+      animation: spin 1s linear infinite;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    @media (max-width: 768px) {
+      .stocks-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .controls {
+        flex-direction: column;
+      }
+      
+      input, select {
+        width: 100%;
+      }
+      
+      .header {
+        padding: 1.5rem;
+      }
+      
+      .header h1 {
+        font-size: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="header-info">
+        <div>
+          <h1>📈 Live Stock Dashboard</h1>
+          <p>Real-time data with technical analysis and trading signals</p>
+        </div>
+        <div class="refresh-status">
+          <span class="refresh-dot"></span>
+          <span>Auto-refreshing every 5 min</span>
+        </div>
+      </div>
+      <p style="font-size: 12px; color: #9ca3af; margin-top: 1rem;">Last updated: <span id="lastUpdate">Loading...</span></p>
+    </div>
+    
+    <div class="controls">
+      <input type="text" id="searchInput" placeholder="Search stock name or symbol..." />
+      <select id="sortBy">
+        <option value="symbol">Sort by symbol</option>
+        <option value="change">Sort by % change</option>
+        <option value="signal">Sort by signal strength</option>
+      </select>
+      <select id="filterSignal">
+        <option value="all">All stocks</option>
+        <option value="buy">Buy signals only</option>
+        <option value="sell">Sell signals only</option>
+        <option value="hold">Hold signals only</option>
+      </select>
+    </div>
+    
+    <div class="stocks-grid" id="stocksContainer">
+      <div class="empty-state">
+        <span class="loading">⟳</span> Loading real stock data...
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let stockData = {};
+    let filteredData = [];
+
+    async function fetchStockData() {
+      try {
+        const response = await fetch('/api/stocks');
+        const data = await response.json();
+        
+        stockData = {};
+        data.stocks.forEach(stock => {
+          stockData[stock.symbol] = stock;
+        });
+        
+        filteredData = data.stocks;
+        document.getElementById('lastUpdate').textContent = new Date(data.lastUpdated).toLocaleString('en-IN', {
+          timeZone: 'Asia/Kolkata'
+        });
+        
+        renderStocks();
+      } catch (err) {
+        console.error('Error fetching data:', err);
+        document.getElementById('stocksContainer').innerHTML = '<div class="empty-state">Error loading data. Please refresh the page.</div>';
+      }
+    }
+
+    function renderStocks() {
+      const container = document.getElementById('stocksContainer');
+      container.innerHTML = '';
+      
+      if (filteredData.length === 0) {
+        container.innerHTML = '<div class="empty-state">No stocks match your filters.</div>';
+        return;
+      }
+      
+      filteredData.forEach(stock => {
+        const changeColor = parseFloat(stock.changePercent) >= 0 ? 'change-positive' : 'change-negative';
+        const changeSign = parseFloat(stock.changePercent) >= 0 ? '↑ +' : '↓ ';
+        const signalClass = `signal-${stock.signal.type.toLowerCase()}`;
+        
+        const card = document.createElement('div');
+        card.className = 'stock-card';
+        card.innerHTML = `
+          <div class="stock-header">
+            <div class="stock-info">
+              <h3>${stock.symbol}</h3>
+              <p>${stock.name}</p>
+            </div>
+            <div class="stock-price-box">
+              <h2>₹${stock.price}</h2>
+              <p class="stock-change ${changeColor}">${changeSign}${Math.abs(stock.changePercent)}%</p>
+            </div>
+          </div>
+          
+          <div class="fundamentals">
+            <div class="fundamentals-grid">
+              <div class="fundamental-item">
+                <span class="fundamental-label">52W High/Low</span>
+                <span class="fundamental-value">₹${stock.high52w}/${stock.low52w}</span>
+              </div>
+              <div class="fundamental-item">
+                <span class="fundamental-label">P/E Ratio</span>
+                <span class="fundamental-value">${stock.pe}</span>
+              </div>
+              <div class="fundamental-item">
+                <span class="fundamental-label">Dividend Yield</span>
+                <span class="fundamental-value">${stock.dividend}%</span>
+              </div>
+              <div class="fundamental-item">
+                <span class="fundamental-label">Market Cap</span>
+                <span class="fundamental-value">₹${(stock.marketCap / 1000000000).toFixed(1)}B</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="technicals">
+            <p class="technicals-title">Technical Indicators</p>
+            <div class="technicals-grid">
+              <div class="technical-item">
+                <span class="technical-label">RSI-14</span>
+                <span class="technical-value">${stock.rsi14}</span>
+              </div>
+              <div class="technical-item">
+                <span class="technical-label">RSI-Daily</span>
+                <span class="technical-value">${stock.rsiDaily}</span>
+              </div>
+              <div class="technical-item">
+                <span class="technical-label">SMA-20</span>
+                <span class="technical-value">₹${stock.sma20}</span>
+              </div>
+              <div class="technical-item">
+                <span class="technical-label">SMA-50</span>
+                <span class="technical-value">₹${stock.sma50}</span>
+              </div>
+              <div class="technical-item">
+                <span class="technical-label">SMA-200</span>
+                <span class="technical-value">₹${stock.sma200}</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="signal-box ${signalClass}">
+            <p class="signal-type">${stock.signal.type}</p>
+            <p class="signal-strength">${stock.signal.strength}</p>
+          </div>
+        `;
+        
+        container.appendChild(card);
+      });
+    }
+
+    function setupFilters() {
+      const searchInput = document.getElementById('searchInput');
+      const sortBy = document.getElementById('sortBy');
+      const filterSignal = document.getElementById('filterSignal');
+      
+      const applyFilters = () => {
+        const searchTerm = searchInput.value.toLowerCase();
+        const sortValue = sortBy.value;
+        const signalFilter = filterSignal.value;
+        
+        filteredData = Object.values(stockData).filter(stock => {
+          const matchesSearch = stock.symbol.toLowerCase().includes(searchTerm) || stock.name.toLowerCase().includes(searchTerm);
+          const matchesSignal = signalFilter === 'all' || stock.signal.type === signalFilter.toUpperCase();
+          return matchesSearch && matchesSignal;
+        });
+        
+        if (sortValue === 'change') {
+          filteredData.sort((a, b) => parseFloat(b.changePercent) - parseFloat(a.changePercent));
+        } else if (sortValue === 'signal') {
+          const signalOrder = { BUY: 3, SELL: 1, HOLD: 2 };
+          filteredData.sort((a, b) => signalOrder[b.signal.type] - signalOrder[a.signal.type]);
+        }
+        
+        renderStocks();
+      };
+      
+      searchInput.addEventListener('input', applyFilters);
+      sortBy.addEventListener('change', applyFilters);
+      filterSignal.addEventListener('change', applyFilters);
+    }
+
+    // Initial load
+    fetchStockData();
+    setupFilters();
+    
+    // Refresh every 5 minutes
+    setInterval(fetchStockData, 300000);
+  </script>
+</body>
+</html>
